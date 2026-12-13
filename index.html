@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>演化樹探索｜從共同祖先到人類</title>
+<meta name="description" content="互動式系統發生樹：約 45 種生物、近似分歧年代、搜尋、摺疊支系與共同祖先比較。">
+<style>
+:root{--bg:#f4f1e6;--card:#fffdf4;--ink:#20301f;--muted:#68745f;--line:#d8d2ba;--accent:#2e7d4f;--accent2:#d97706;--hi:#e11d48;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#dceccb,transparent),var(--bg);color:var(--ink);line-height:1.55}
+header,main,footer{max-width:1180px;margin:auto;padding:16px}
+header{padding-top:28px}h1{margin:.1em 0;font-size:clamp(1.8rem,6vw,3rem);letter-spacing:.02em}.sub{color:var(--muted);max-width:760px}
+.badge{display:inline-block;background:#e3efd7;border:1px solid #b9d2a2;color:#2c5c38;border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:700}
+.grid{display:grid;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 6px 22px rgba(60,70,40,.08)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select,input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;color:var(--ink)}
+button{cursor:pointer;font-weight:700}button:hover,button.on{background:var(--accent);color:#fff;border-color:var(--accent)}button.ghost{background:#eef3e2}
+input[type=search]{flex:1 1 200px}select{max-width:100%}
+#treeWrap{overflow:hidden;border-radius:12px;background:linear-gradient(#fbfaf1,#f1ecd8);border:1px solid var(--line);touch-action:none;cursor:grab}
+#treeWrap:active{cursor:grabbing}svg{display:block;width:100%;height:auto;min-height:420px}
+.node{cursor:pointer}.node circle{stroke:#fff;stroke-width:1.6}.node text{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:#fbfaf1;stroke-width:3px}
+.node.internal text{font-weight:700;font-size:12px}.node:hover circle{stroke:var(--accent2);stroke-width:3}
+.edge{fill:none;stroke:#9aa984;stroke-width:2}.edge.hi{stroke:var(--hi);stroke-width:4}.node.hi circle{stroke:var(--hi);stroke-width:3.5}
+.node.dim,.edge.dim{opacity:.22}.collapseBtn{font-size:11px;fill:#fff;font-weight:900;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px}.legend button{font-size:.85rem;padding:5px 10px;border-radius:999px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#axis{position:relative;height:44px;margin-top:6px;border-top:2px solid #b9b28f}.tick{position:absolute;top:0;transform:translateX(-50%);font-size:.72rem;color:var(--muted);text-align:center;white-space:nowrap}.tick:before{content:"";display:block;width:1px;height:8px;background:#999;margin:0 auto 2px}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.results:empty{display:none}
+.two{display:grid;gap:14px}@media(min-width:860px){.two{grid-template-columns:1.5fr 1fr}.side{display:grid;gap:14px;align-content:start}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px}.kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0}
+.big{font-size:1.35rem;font-weight:900;color:var(--accent)} .warn{background:#fff7e0;border:1px solid #ecd28a;border-radius:12px;padding:10px 14px;font-size:.92rem}
+footer{color:var(--muted);font-size:.88rem;padding-bottom:36px}.hint{color:var(--muted);font-size:.9rem}
+.compareRow{display:grid;gap:8px}@media(min-width:560px){.compareRow{grid-template-columns:1fr auto 1fr auto;align-items:center}}
+</style>
+</head>
+<body>
+<header>
+<span class="badge">🌳 系統發生學 · 互動探索</span>
+<h1>演化樹探索</h1>
+<p class="sub">從約 38 億年前的共同祖先，一路分枝到細菌、植物、真菌與人類。點按節點看特徵、搜尋物種追溯到根，或任選兩種生物，找出牠們的最近共同祖先。</p>
+<p class="warn">⚠️ <strong>近似示意：</strong>本頁年代為教學用約略分歧時間（Ma = 百萬年前），不同研究以化石與分子鐘推估會有明顯差異；支系關係亦經簡化，未涵蓋古菌域與許多已滅絕類群，請勿作為學術引用依據。</p>
+</header>
+<main class="grid">
+<section class="card">
+<div class="controls" role="search">
+<input id="search" type="search" placeholder="🔎 搜尋物種，如：人類、章魚、酵母菌、Homo…" aria-label="搜尋物種">
+<button id="expandAll" type="button">全部展開</button>
+<button id="collapseMajor" type="button" class="ghost">摺疊主要支系</button>
+<button id="clearHi" type="button" class="ghost">清除標示</button>
+</div>
+<div id="results" class="results" aria-live="polite"></div>
+<div class="controls" style="margin-top:10px" aria-label="檢視控制">
+<button id="zoomIn" type="button" aria-label="放大">＋ 放大</button>
+<button id="zoomOut" type="button" aria-label="縮小">－ 縮小</button>
+<button id="zoomReset" type="button" class="ghost">重置檢視</button>
+<label>時間軸 <select id="scaleSel"><option value="compressed">壓縮尺度（看清近期分枝）</option><option value="linear">線性尺度（真實比例）</option></select></label>
+<span class="hint">拖曳平移 · 滾輪／雙指縮放 · 點節點看資訊 · 雙擊支系摺疊</span>
+</div>
+<div class="legend" id="legend" style="margin:12px 0" aria-label="類群圖例"></div>
+<div id="treeWrap"><svg id="tree" viewBox="0 0 1000 980" role="img" aria-label="互動演化樹"></svg></div>
+<div id="axis" aria-label="時間軸（百萬年前，近似）"></div>
+<p class="hint" id="axisNote"></p>
+</section>
+<div class="two">
+<section class="card" aria-live="polite">
+<h2 style="margin-top:0">🔍 節點資訊</h2>
+<div id="info"></div>
+</section>
+<div class="side">
+<section class="card">
+<h2 style="margin-top:0">🧬 比較兩種生物</h2>
+<div class="compareRow">
+<select id="cmpA" aria-label="第一種生物"></select><span style="text-align:center;font-weight:900">×</span>
+<select id="cmpB" aria-label="第二種生物"></select>
+<button id="cmpBtn" type="button">找共同祖先</button>
+</div>
+<div id="cmpResult" style="margin-top:12px" aria-live="polite"></div>
+</section>
+<section class="card">
+<h2 style="margin-top:0">📖 怎麼讀這棵樹？</h2>
+<ul style="margin:0;padding-left:1.2em">
+<li>越靠左越古老，右端是今日仍存在的物種。</li>
+<li>兩物種的「親疏」看牠們在哪個節點分家，不看圖上直線距離。</li>
+<li>人類不是演化的頂點，只是哺乳動物支系的一根小枝。</li>
+<li>摺疊支系後，括號數字是被收起的物種數。</li>
+</ul>
+<p class="hint" id="stats"></p>
+</section>
+</div>
+</div>
+</main>
+<footer>
+<p><strong>免責聲明：</strong>本網站為非營利教育／資訊用途的互動示意。演化關係與分歧年代均為簡化近似值，學術上仍有爭議且隨新證據更新；物種特徵描述亦經濃縮。正式學習請參考教科書與同儕審查文獻。</p>
+<p>資料為本頁內建的教學資料集（約 45 種現生物種），無外部連線、不蒐集個人資料。</p>
+</footer>
+<script>
+"use strict";
+const GROUPS={
+ bacteria:{label:"細菌",color:"#b45309"},plant:{label:"植物",color:"#2e7d4f"},fungi:{label:"真菌",color:"#9333ea"},
+ invertebrate:{label:"無脊椎動物",color:"#0891b2"},fish:{label:"魚類",color:"#2563eb"},amphibian:{label:"兩棲類",color:"#65a30d"},
+ reptile:{label:"爬蟲類",color:"#ca8a04"},bird:{label:"鳥類",color:"#db2777"},mammal:{label:"哺乳類",color:"#dc2626"},ancestor:{label:"共同祖先",color:"#57534e"}};
+/* time = 近似分歧/起源年代（百萬年前 Ma）；葉節點 time 為該類群約略起源，僅供教學排序 */
+function N(id,name,time,group,trait,children,latin){return{id,name,time,group,trait,latin:latin||"",children:children||[]};}
+const TREE=N("luca","所有生物的共同祖先 LUCA",3800,"ancestor","約 38 億年前生活在原始海洋的單細胞生物，推測已有 DNA、RNA 與蛋白質合成系統。",[
+ N("bacteria","細菌域",3600,"bacteria","無細胞核的原核生物，靠分裂快速繁殖，遍布地球每個角落。",[
+  N("ecoli","大腸桿菌",100,"bacteria","住在動物腸道，幫助消化；實驗室的模式生物。",[],"Escherichia coli"),
+  N("cyanobacteria","藍綠菌（聚球藻）",2700,"bacteria","最早行光合作用並釋放氧氣，改變了整個大氣。",[],"Synechococcus"),
+  N("bacillus","枯草桿菌",200,"bacteria","土壤中常見，能形成耐熱的內孢子休眠。",[],"Bacillus subtilis"),
+  N("lactobacillus","乳酸菌",150,"bacteria","發酵乳糖產生乳酸，讓優格與泡菜變酸。",[],"Lactobacillus")]),
+ N("eukaryotes","真核生物",2100,"ancestor","細胞有了細胞核與粒線體——後者源自被吞入的細菌（內共生）。",[
+  N("plants","植物",1600,"plant","吞入藍綠菌成為葉綠體，靠光合作用自製養分。",[
+   N("chlamydomonas","綠藻（衣藻）",1000,"plant","單細胞綠藻，兩根鞭毛游泳，水溝裡的綠色常客。",[],"Chlamydomonas"),
+   N("liverwort","苔蘚（地錢）",470,"plant","最早登陸的植物之一，無真正的根與維管束。",[],"Marchantia"),
+   N("fern","蕨類（腎蕨）",420,"plant","有維管束但靠孢子繁殖，不開花、不結種子。",[],"Nephrolepis"),
+   N("pine","松樹",300,"plant","裸子植物，種子藏在松毬裡，耐寒耐旱。",[],"Pinus"),
+   N("seedplants","開花植物",160,"plant","以花吸引授粉者、果實保護種子，今日植物的主流。",[
+    N("apple","蘋果樹",50,"plant","薔薇科果樹，果實是給動物吃的「酬勞」。",[],"Malus domestica"),
+    N("rice","水稻",40,"plant","禾本科，養活全球近半人口的主食。",[],"Oryza sativa"),
+    N("sunflower","向日葵",30,"plant","一朵「花」其實是上千朵小花的集合。",[],"Helianthus annuus")])]),
+  N("opisthokont","真菌與動物共同祖先",1300,"ancestor","真菌與動物其實是近親——都靠攝取有機物維生，不行光合作用。",[
+   N("fungi","真菌",1000,"fungi","以菌絲分解有機物吸收養分，細胞壁含幾丁質。",[
+    N("yeast","酵母菌",400,"fungi","單細胞真菌，發酵糖產生酒精與二氧化碳，釀酒做麵包靠它。",[],"Saccharomyces cerevisiae"),
+    N("penicillium","青黴菌",200,"fungi","產生青黴素的黴菌，開啟抗生素時代。",[],"Penicillium"),
+    N("shiitake","香菇",150,"fungi","我們吃的菇是繁殖用的子實體，主體是地下菌絲。",[],"Lentinula edodes")]),
+   N("animals","動物",800,"ancestor","多細胞、能移動、靠吃其他生物維生。",[
+    N("sponge","海綿",750,"invertebrate","最原始的動物之一，沒有神經與肌肉，濾水取食。",[],"Porifera"),
+    N("jellyfish","水母",650,"invertebrate","刺胞動物，用毒刺細胞捕食，身體 95% 是水。",[],"Scyphozoa"),
+    N("bilateria","兩側對稱動物",600,"ancestor","有了頭尾與左右之分，多數動物屬於這一支。",[
+     N("protostome","原口動物",580,"ancestor","胚胎的原口發育成嘴巴的一大支。",[
+      N("planarian","渦蟲",550,"invertebrate","扁形動物，切成幾段每段都能再生全身。",[],"Planaria"),
+      N("lophotrochozoa","冠輪動物",540,"invertebrate","包含環節與軟體動物。",[
+       N("earthworm","蚯蚓",500,"invertebrate","環節動物，鬆土高手，皮膚呼吸。",[],"Lumbricus"),
+       N("snail","蝸牛",500,"invertebrate","軟體動物，背著殼的腹足類。",[],"Gastropoda"),
+       N("octopus","章魚",450,"invertebrate","頭足類，八腕、三心臟，神經元大半在腕上。",[],"Octopus")]),
+      N("arthropods","節肢動物",540,"invertebrate","外骨骼＋分節附肢，物種數佔動物界八成以上。",[
+       N("spider","蜘蛛",400,"invertebrate","八隻腳的螯肢動物，不是昆蟲。",[],"Araneae"),
+       N("crab","螃蟹",350,"invertebrate","甲殼類，橫著走、定期脫殼長大。",[],"Brachyura"),
+       N("bee","蜜蜂",120,"invertebrate","社會性昆蟲，跳舞傳遞花源位置。",[],"Apis mellifera")])]),
+     N("deuterostome","後口動物",580,"ancestor","原口發育成肛門、嘴巴另開的一支，人類在這裡。",[
+      N("vertebrates","脊椎動物",520,"ancestor","有了脊椎保護脊髓。",[
+       N("shark","鯊魚",450,"fish","軟骨魚，骨骼全是軟骨，比樹木更古老。",[],"Selachii"),
+       N("bonyfish","硬骨魚",420,"fish","骨骼鈣化，今日魚類的主流。",[
+        N("salmon","鮭魚",80,"fish","洄游魚類，回到出生河流產卵。",[],"Salmo"),
+        N("seahorse","海馬",40,"fish","公海馬懷孕育兒的奇特魚類。",[],"Hippocampus")]),
+       N("tetrapods","四足動物",380,"ancestor","鰭變成腳，脊椎動物登上陸地。",[
+        N("amphibians","兩棲類",360,"amphibian","幼體水生、成體陸生，皮膚保持濕潤。",[
+         N("frog","青蛙",250,"amphibian","蝌蚪變態成蛙，兩種生活一次體驗。",[],"Anura"),
+         N("salamander","山椒魚",200,"amphibian","有尾兩棲類，台灣高山溪流的冰河孑遺。",[],"Hynobiidae")]),
+        N("amniotes","羊膜動物",330,"ancestor","產下有羊膜的卵（或胎生），繁殖擺脫水域。",[
+         N("reptiles","爬蟲類",320,"reptile","鱗片皮膚保水，多為變溫動物。",[
+          N("turtle","烏龜",240,"reptile","殼是肋骨演化而來，長壽的象徵。",[],"Testudines"),
+          N("gecko","壁虎",180,"reptile","腳趾的微細剛毛靠凡得瓦力爬牆。",[],"Gekkonidae"),
+          N("snake","蛇",150,"reptile","四肢退化的爬蟲，靠舌頭「聞」世界。",[],"Serpentes"),
+          N("crocodile","鱷魚",90,"reptile","與鳥類同屬主龍類，是恐龍的近親。",[],"Crocodylia")]),
+         N("birds","鳥類",160,"bird","羽毛恐龍的後代，前肢變翅膀。",[
+          N("chicken","雞",60,"bird","原雞馴化而來，全球數量最多的鳥。",[],"Gallus gallus"),
+          N("penguin","企鵝",60,"bird","不會飛的游泳高手，翅膀變鰭狀肢。",[],"Spheniscidae"),
+          N("sparrow","麻雀",25,"bird","與人類共生的都市鳥。",[],"Passer montanus"),
+          N("eagle","老鷹",30,"bird","猛禽，視力約人類的數倍。",[],"Accipitridae")]),
+         N("mammals","哺乳類",220,"mammal","有毛髮、哺乳育幼、恆溫。",[
+          N("platypus","鴨嘴獸",180,"mammal","下蛋卻哺乳的單孔類，活化石。",[],"Ornithorhynchus anatinus"),
+          N("kangaroo","袋鼠",160,"mammal","有袋類，幼獸在育兒袋長大。",[],"Macropus"),
+          N("placentals","胎盤哺乳類",160,"mammal","胎兒在子宮內靠胎盤發育成熟。",[
+           N("bat","蝙蝠",60,"mammal","唯一能真正飛行的哺乳類，靠回聲定位。",[],"Chiroptera"),
+           N("whale","藍鯨",50,"mammal","重返海洋的哺乳類，史上最大動物。",[],"Balaenoptera musculus"),
+           N("carnivora","食肉目",55,"mammal","犬齒發達的獵食者支系。",[
+            N("dog","狗",15,"mammal","由狼馴化，人類最古老的夥伴。",[],"Canis familiaris"),
+            N("cat","貓",12,"mammal","由野貓馴化，保留許多獵手本能。",[],"Felis catus")]),
+           N("horse","馬",55,"mammal","奇蹄類，靠單趾奔跑的草原動物。",[],"Equus ferus"),
+           N("primates","靈長類",75,"mammal","抓握的手、朝前的眼睛、發達的大腦。",[
+            N("chimp","黑猩猩",7,"mammal","人類最近的現生親戚，基因相似度約 98.8%。",[],"Pan troglodytes"),
+            N("human","人類",0.3,"mammal","智人，約 30 萬年前出現於非洲。",[],"Homo sapiens")])])])])])])])])])])])]);
+
+const $=id=>document.getElementById(id);
+const parent=new Map(),byId=new Map(),leaves=[];
+(function index(n,p){byId.set(n.id,n);if(p)parent.set(n.id,p.id);if(!n.children.length)leaves.push(n);n.children.forEach(c=>index(c,n));})(TREE,null);
+const state={collapsed:new Set(),highlight:new Set(),selected:"human",scale:"compressed",view:{k:1,x:0,y:0},groupFilter:null};
+const W=1000,H=980,PADL=30,PADR=190,ROW=21;
+function formatTime(ma){if(ma===0)return"今日";if(ma<1)return"約 "+Math.round(ma*1000)+" 千年前";if(ma<100)return"約 "+ma+" 百萬年前";if(ma<1000)return"約 "+ma+" 百萬年前";return"約 "+(ma/1000).toFixed(ma%1000?1:0)+" 億年前";}
+function timeToX(ma){const t=Math.max(0,Math.min(3800,ma));const f=state.scale==="linear"?(3800-t)/3800:1-Math.sqrt(t/3800);return PADL+f*(W-PADL-PADR);}
+function isLeaf(n){return !n.children.length;}
+function leafCount(n){return isLeaf(n)?1:n.children.reduce((s,c)=>s+leafCount(c),0);}
+function visibleChildren(n){return state.collapsed.has(n.id)?[]:n.children;}
+function layout(){const pos=new Map();let row=0;
+ (function walk(n){const kids=visibleChildren(n);
+  if(!kids.length){pos.set(n.id,{x:timeToX(isLeaf(n)?0:n.time),y:34+row*ROW});row++;}
+  else{kids.forEach(walk);const ys=kids.map(k=>pos.get(k.id).y);pos.set(n.id,{x:timeToX(n.time),y:(ys[0]+ys[ys.length-1])/2});}
+ })(TREE);
+ return{pos,rows:row};}
+function pathToRoot(id){const out=[];let cur=id;while(cur){out.push(cur);cur=parent.get(cur);}return out;}
+function lca(a,b){const pa=new Set(pathToRoot(a));let cur=b;while(cur){if(pa.has(cur))return cur;cur=parent.get(cur);}return null;}
+function compare(a,b){const id=lca(a,b),node=byId.get(id);return{a,b,lca:id,lcaName:node.name,time:node.time,formatted:formatTime(node.time)};}
+function search(q){q=String(q||"").trim().toLowerCase();if(!q)return[];
+ return [...byId.values()].filter(n=>n.name.toLowerCase().includes(q)||n.latin.toLowerCase().includes(q)||(GROUPS[n.group]&&GROUPS[n.group].label.includes(q))).slice(0,12);}
+function expandAncestors(id){pathToRoot(id).forEach(x=>state.collapsed.delete(x));}
+function highlightPath(id){state.highlight=new Set(pathToRoot(id));}
+function selectNode(id,opts){if(!byId.has(id))return null;expandAncestors(id);state.selected=id;
+ if(!opts||opts.highlight!==false)highlightPath(id);render();renderInfo();return byId.get(id);}
+function toggleCollapse(id){const n=byId.get(id);if(!n||isLeaf(n))return false;
+ if(state.collapsed.has(id))state.collapsed.delete(id);else state.collapsed.add(id);render();return state.collapsed.has(id);}
+function expandAll(){state.collapsed.clear();render();}
+const MAJOR=["bacteria","plants","fungi","protostome","bonyfish","amphibians","reptiles","birds","mammals"];
+function collapseMajor(){state.collapsed=new Set(MAJOR.filter(id=>byId.has(id)));render();}
+function setScale(s){state.scale=s==="linear"?"linear":"compressed";$("scaleSel").value=state.scale;render();return state.scale;}
+function zoom(f){state.view.k=Math.max(.35,Math.min(4,state.view.k*f));applyView();return state.view.k;}
+function resetView(){state.view={k:1,x:0,y:0};applyView();}
+function applyView(){const g=$("viewport");if(g)g.setAttribute("transform",`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);}
+const SVGNS="http://www.w3.org/2000/svg";
+function el(tag,attrs){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function render(){
+ const{pos,rows}=layout();const svg=$("tree");svg.setAttribute("viewBox",`0 0 ${W} ${Math.max(420,rows*ROW+70)}`);
+ svg.innerHTML="";const g=el("g",{id:"viewport"});svg.appendChild(g);
+ const hi=state.highlight;
+ (function edges(n){visibleChildren(n).forEach(c=>{const a=pos.get(n.id),b=pos.get(c.id);
+   const on=hi.has(n.id)&&hi.has(c.id);
+   const p=el("path",{d:`M${a.x} ${a.y} H${b.x} V${b.y}`,class:"edge"+(on?" hi":hi.size?" dim":""),"data-edge":n.id+"-"+c.id});
+   g.appendChild(p);edges(c);});})(TREE);
+ (function nodes(n){const p=pos.get(n.id),leaf=isLeaf(n),collapsed=state.collapsed.has(n.id);
+   const dim=(hi.size&&!hi.has(n.id))||(state.groupFilter&&n.group!==state.groupFilter&&n.group!=="ancestor");
+   const grp=el("g",{class:"node"+(leaf?"":" internal")+(hi.has(n.id)?" hi":"")+(dim?" dim":""),"data-node":n.id,tabindex:"0",role:"button","aria-label":n.name});
+   grp.appendChild(el("circle",{cx:p.x,cy:p.y,r:leaf?6:8,fill:GROUPS[n.group].color}));
+   if(!leaf){const t=el("text",{x:p.x,y:p.y+3.5,"text-anchor":"middle",class:"collapseBtn"});t.textContent=collapsed?"＋":"－";grp.appendChild(t);}
+   const label=el("text",{x:p.x+12,y:p.y+4});
+   label.textContent=n.name+(collapsed?`（${leafCount(n)} 種）`:"")+(leaf&&n.latin?"":"");
+   grp.appendChild(label);
+   const title=el("title",{});title.textContent=n.name+" · "+formatTime(n.time);grp.appendChild(title);
+   grp.addEventListener("click",ev=>{ev.stopPropagation();
+     if(!leaf&&ev.target.tagName==="circle"&&ev.altKey!==true&&collapsed!==undefined&&ev.detail===2){toggleCollapse(n.id);return;}
+     selectNode(n.id);});
+   grp.addEventListener("dblclick",ev=>{ev.stopPropagation();if(!leaf)toggleCollapse(n.id);});
+   grp.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();selectNode(n.id);}});
+   g.appendChild(grp);visibleChildren(n).forEach(nodes);})(TREE);
+ applyView();renderAxis();
+ $("stats").textContent=`資料集：${leaves.length} 種現生物種、${byId.size} 個節點（含共同祖先）；目前顯示 ${rows} 列。雙擊支系節點可摺疊／展開。`;
+}
+function renderAxis(){
+ const ticks=[3800,3000,2000,1000,500,250,100,50,10,0];const axis=$("axis");axis.innerHTML="";
+ ticks.forEach(t=>{const d=document.createElement("div");d.className="tick";d.style.left=(timeToX(t)/W*100)+"%";
+  d.textContent=t===0?"今日":t>=1000?(t/1000)+" 億年前":t+" Ma";axis.appendChild(d);});
+ $("axisNote").textContent=state.scale==="linear"
+  ?"時間軸：線性真實比例——人類與黑猩猩的分家（約 700 萬年前）在圖上幾乎貼著右端，放大檢視才看得清。年代皆為近似值。"
+  :"時間軸：壓縮（平方根）尺度，讓近期分枝看得清，但間距不代表真實時間比例；切換「線性尺度」看真實比例。年代皆為近似值。";
+}
+function renderInfo(){
+ const n=byId.get(state.selected);if(!n)return;
+ const path=pathToRoot(n.id).reverse().map(id=>byId.get(id).name).join(" → ");
+ $("info").innerHTML=`<div class="big">${n.name}</div>
+ ${n.latin?`<p class="hint"><em>${n.latin}</em></p>`:""}
+ <dl class="kv"><dt>類群</dt><dd><span class="dot" style="background:${GROUPS[n.group].color}"></span>${GROUPS[n.group].label}</dd>
+ <dt>${isLeaf(n)?"類群約略起源":"分歧年代（近似）"}</dt><dd>${formatTime(n.time)}（${n.time} Ma）</dd>
+ <dt>特徵</dt><dd>${n.trait}</dd>
+ ${isLeaf(n)?"":`<dt>包含物種</dt><dd>${leafCount(n)} 種（本資料集內）</dd>`}
+ <dt>追溯路徑</dt><dd>${path}</dd></dl>
+ ${isLeaf(n)?"":`<p><button type="button" id="infoToggle">${state.collapsed.has(n.id)?"展開此支系":"摺疊此支系"}</button></p>`}`;
+ const b=$("infoToggle");if(b)b.addEventListener("click",()=>{toggleCollapse(n.id);renderInfo();});
+}
+function renderCompare(){
+ const a=$("cmpA").value,b=$("cmpB").value,r=compare(a,b);
+ state.highlight=new Set([...pathToRoot(a),...pathToRoot(b)]);state.selected=r.lca;expandAncestors(a);expandAncestors(b);
+ render();renderInfo();
+ $("cmpResult").innerHTML=a===b
+  ?`<p>選了同一種生物——共同祖先就是牠自己。換一種試試！</p>`
+  :`<p><strong>${byId.get(a).name}</strong> 與 <strong>${byId.get(b).name}</strong> 的最近共同祖先是</p>
+    <div class="big">${r.lcaName}</div>
+    <p>兩者約在 <strong>${r.formatted}</strong>（${r.time} Ma，近似）分家。圖上紅線是兩者各自追溯到共同祖先的路徑。</p>`;
+ return r;
+}
+/* legend */
+Object.entries(GROUPS).forEach(([key,g])=>{const b=document.createElement("button");b.type="button";b.dataset.group=key;
+ b.innerHTML=`<span class="dot" style="background:${g.color}"></span>${g.label}`;
+ b.addEventListener("click",()=>{state.groupFilter=state.groupFilter===key?null:key;
+  document.querySelectorAll("#legend button").forEach(x=>x.classList.toggle("on",x.dataset.group===state.groupFilter));render();});
+ $("legend").appendChild(b);});
+/* compare selects */
+[["cmpA","human"],["cmpB","chimp"]].forEach(([id,def])=>{const s=$(id);
+ leaves.forEach(l=>{const o=document.createElement("option");o.value=l.id;o.textContent=l.name+"（"+GROUPS[l.group].label+"）";s.appendChild(o);});s.value=def;});
+$("cmpBtn").addEventListener("click",renderCompare);
+$("expandAll").addEventListener("click",expandAll);
+$("collapseMajor").addEventListener("click",collapseMajor);
+$("clearHi").addEventListener("click",()=>{state.highlight.clear();state.groupFilter=null;render();});
+$("zoomIn").addEventListener("click",()=>zoom(1.25));
+$("zoomOut").addEventListener("click",()=>zoom(0.8));
+$("zoomReset").addEventListener("click",resetView);
+$("scaleSel").addEventListener("change",e=>setScale(e.target.value));
+$("search").addEventListener("input",e=>{
+ const hits=search(e.target.value),box=$("results");box.innerHTML="";
+ if(e.target.value.trim()&&!hits.length)box.innerHTML='<span class="hint">找不到符合的物種，試試「人類」「章魚」「菌」。</span>';
+ hits.forEach(n=>{const b=document.createElement("button");b.type="button";b.className="ghost";b.dataset.hit=n.id;
+  b.textContent=n.name+" · "+GROUPS[n.group].label;
+  b.addEventListener("click",()=>selectNode(n.id));box.appendChild(b);});
+});
+/* pan / wheel zoom */
+(function(){const wrap=$("treeWrap");let drag=null;
+ wrap.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,vx:state.view.x,vy:state.view.y};});
+ wrap.addEventListener("pointermove",e=>{if(!drag)return;const r=wrap.getBoundingClientRect();
+  state.view.x=drag.vx+(e.clientX-drag.x)/Math.max(1,r.width)*W;
+  state.view.y=drag.vy+(e.clientY-drag.y)/Math.max(1,r.width)*W;applyView();});
+ ["pointerup","pointercancel","pointerleave"].forEach(t=>wrap.addEventListener(t,()=>drag=null));
+ wrap.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.12:0.89);},{passive:false});
+})();
+render();renderInfo();
+window.__app={tree:TREE,groups:GROUPS,nodes:[...byId.values()],species:leaves,byId:id=>byId.get(id),
+ pathToRoot,lca,compare,search,selectNode,toggleCollapse,expandAll,collapseMajor,setScale,timeToX,formatTime,
+ layout,leafCount,zoom,resetView,renderCompare,state,
+ get selected(){return state.selected;},get highlight(){return [...state.highlight];},
+ get collapsed(){return [...state.collapsed];},get view(){return state.view;}};
+</script>
+</body>
+</html>
